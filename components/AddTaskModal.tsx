@@ -1,7 +1,8 @@
 "use client";
 import React, { useState, useEffect } from "react";
-import InputField from "@/components/InputField"; // ✅ Import ettik
+import InputField from "@/components/InputField";
 import { Task } from "@/types/task";
+import DropdownSmall from "./ui/DropdownSmall";
 
 interface AddTaskModalProps {
   onClose: () => void;
@@ -60,6 +61,8 @@ export default function AddTaskModal({
     }
   };
 
+  const [taskStatus, setTaskStatus] = useState("PENDING");
+
   return (
     <div className="fixed inset-0 flex justify-center items-center bg-white/30 backdrop-blur-sm transition-opacity duration-300">
       <div
@@ -102,16 +105,12 @@ export default function AddTaskModal({
           <label className="block text-gray-700 font-semibold mb-1">
             Durum
           </label>
-          <select
-            name="status"
-            value={newTask.status}
-            onChange={(e) => setNewTask({ ...newTask, status: e.target.value })}
-            className="w-full border border-gray-300 rounded-lg px-3 py-2 mb-3 text-gray-900 focus:ring-2 focus:ring-green-500 focus:outline-none"
-          >
-            <option value="PENDING">Beklemede</option>
-            <option value="IN_PROGRESS">Devam Ediyor</option>
-            <option value="COMPLETED">Tamamlandı</option>
-          </select>
+          <DropdownSmall
+            label="Durum Seç"
+            value={taskStatus}
+            options={["PENDING", "IN_PROGRESS", "COMPLETED"]}
+            onChange={(v) => setTaskStatus(v)}
+          />
 
           <InputField
             label="Bitiş Tarihi"

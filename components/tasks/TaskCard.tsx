@@ -28,13 +28,15 @@ export default function TaskCard({ task, onEdit, onDelete }: TaskCardProps) {
 
   return (
     <div
-      className={`bg-white shadow-md rounded-xl border-l-4 ${borderColor} p-5 transition hover:shadow-lg hover:scale-[1.01] duration-200`}
+      className={`bg-white shadow-md rounded-xl border-l-4 ${borderColor} p-4 transition hover:shadow-lg hover:scale-[1.01] duration-200 max-h-28 0overflow-hidden max-w-2xl`}
     >
       <div className="flex justify-between items-start">
         {/* Başlık + Açıklama */}
         <div className="flex-1">
           <h2 className="text-xl font-bold text-gray-800">{task.title}</h2>
-          <p className="text-gray-600 mt-1">{task.description}</p>
+          <p className="text-gray-600  text-sm line-clamp-1">
+            {task.description}
+          </p>
 
           <div className="flex flex-wrap gap-3 text-sm text-gray-500 mt-3">
             {/* Kategori */}
