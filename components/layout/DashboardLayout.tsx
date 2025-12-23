@@ -1,8 +1,9 @@
 "use client";
 
-import React, { useState, ReactNode } from "react";
-import { LogOut, User, Search, LayoutDashboard, BarChart3 } from "lucide-react";
+import React, { useState, ReactNode, useEffect } from "react";
+import { LogOut, Search, LayoutDashboard, BarChart3 } from "lucide-react";
 import { useRouter } from "next/navigation";
+import { usePathname } from "next/navigation"; // import ekle
 
 interface DashboardLayoutProps {
   children: ReactNode;
@@ -18,11 +19,19 @@ export default function DashboardLayout({
   const [isCollapsed, setIsCollapsed] = useState(true);
   const [activeMenu, setActiveMenu] = useState("search");
   const router = useRouter();
+  const pathname = usePathname();
+
+  useEffect(() => {
+    if (pathname.startsWith("/tasks/stats")) {
+      setActiveMenu("stats");
+    } else if (pathname.startsWith("/tasks")) {
+      setActiveMenu("dashboard");
+    }
+  }, [pathname]);
 
   const menuItems = [
     { id: "dashboard", icon: <LayoutDashboard size={22} /> },
     { id: "stats", icon: <BarChart3 size={22} /> },
-    { id: "profile", icon: <User size={22} /> },
   ];
 
   return (
@@ -65,10 +74,6 @@ export default function DashboardLayout({
 
           {/* Sağ Profil - Logout */}
           <div className="flex items-center gap-2">
-            <button className="p-2 rounded-full hover:bg-gray-100">
-              <User size={22} />
-            </button>
-
             <button
               onClick={() => {
                 localStorage.removeItem("token");
@@ -113,16 +118,24 @@ export default function DashboardLayout({
           {menuItems.map((item) => (
             <button
               key={item.id}
-              onClick={() => setActiveMenu(item.id)}
-              className={`
-                flex items-center gap-3 w-full px-7 py-3 rounded-xl
-                transition-all duration-200
-                ${
-                  activeMenu === item.id
-                    ? "bg-purple-100 text-purple-600 font-semibold"
-                    : "hover:bg-purple-50 text-gray-600"
+              onClick={() => {
+                setActiveMenu(item.id);
+
+                if (item.id === "dashboard") {
+                  router.push("/tasks");
+                } else if (item.id === "stats") {
+                  router.push("/tasks/stats"); // buraya yönlendirmeyi ekledik
                 }
-              `}
+              }}
+              className={`
+        flex items-center gap-3 w-full px-7 py-3 rounded-xl
+        transition-all duration-200
+        ${
+          activeMenu === item.id
+            ? "bg-purple-100 text-purple-600 font-semibold"
+            : "hover:bg-purple-50 text-gray-600"
+        }
+      `}
             >
               <span>{item.icon}</span>
               {!isCollapsed && (

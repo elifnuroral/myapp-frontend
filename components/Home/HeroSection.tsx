@@ -5,7 +5,7 @@ export default function HeroSection() {
     <section className="flex flex-col md:flex-row items-center justify-between flex-1 px-10 md:px-20 py-10 text-gray-800">
       {/* Sol taraf */}
       <div className="max-w-lg text-center md:text-left">
-        <h2 className="text-5xl font-extrabold mb-6 leading-tight text-blue-800">
+        <h2 className="text-5xl font-extrabold mb-6 leading-tight text-purple-700">
           Görevlerinizi Kolayca Yönetin 🚀
         </h2>
         <p className="text-lg text-gray-700 mb-6">
@@ -17,13 +17,13 @@ export default function HeroSection() {
         <div className="flex gap-4 justify-center md:justify-start">
           <Link
             href="/login"
-            className="px-6 py-3 bg-blue-600 text-white font-semibold rounded-lg hover:bg-blue-700 transition"
+            className="px-6 py-3 bg-purple-700 text-white font-semibold rounded-lg hover:bg-purple-800 transition"
           >
             Hemen Giriş Yap
           </Link>
           <Link
             href="/register"
-            className="px-6 py-3 border border-blue-600 text-blue-600 font-semibold rounded-lg hover:bg-blue-600 hover:text-white transition"
+            className="px-6 py-3 border border-purple-700 text-purple-700 font-semibold rounded-lg hover:bg-purple-800 hover:text-white transition"
           >
             Kayıt Ol
           </Link>

@@ -4,6 +4,14 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import api from "@/lib/axios";
 import InputField from "@/components/InputField";
+import { jwtDecode } from "jwt-decode";
+
+interface DecodedToken {
+  userId: number;
+  email: string;
+  role: "user" | "admin";
+  exp: number;
+}
 
 export default function LoginPage() {
   const router = useRouter();
@@ -29,14 +37,28 @@ export default function LoginPage() {
 
       if (res.status === 201 || res.status === 200) {
         const token = res.data.access_token;
-        localStorage.setItem("token", token); //  Token’ı saklıyoruz
+
+        // 🔓 JWT decode
+        const decoded = jwtDecode<DecodedToken>(token);
+        const role = decoded.role;
+
+        // 💾 localStorage
+        localStorage.setItem("token", token);
+        localStorage.setItem("role", role);
+
         setMessage("✅ Giriş başarılı! Yönlendiriliyorsunuz...");
-        setTimeout(() => router.push("/tasks"), 1500); // 1.5 sn sonra /tasks sayfasına git
+
+        // 🔀 ROLE GÖRE YÖNLENDİRME
+        setTimeout(() => {
+          if (role === "admin") {
+            router.push("/tasks"); // admin ekranı
+          } else {
+            router.push("/tasks"); // user ekranı (şimdilik aynı)
+          }
+        }, 1500);
       }
-    } catch (error: unknown) {
-      if (error instanceof Error) {
-        console.error("Hata:", error.message);
-      }
+    } catch (error) {
+      console.error(error);
       setMessage("❌ Giriş başarısız. Lütfen bilgileri kontrol edin.");
     }
   };
@@ -44,7 +66,7 @@ export default function LoginPage() {
   return (
     <main className="flex items-center justify-center min-h-screen bg-gradient-to-br from-blue-50 to-gray-100">
       <div className="bg-white shadow-lg rounded-2xl p-8 w-full max-w-md">
-        <h1 className="text-3xl font-bold text-center mb-6 text-blue-700">
+        <h1 className="text-3xl font-bold text-center mb-6 text-purple-800">
           Giriş Yap
         </h1>
 
@@ -65,13 +87,13 @@ export default function LoginPage() {
             name="password"
             value={form.password}
             onChange={handleChange}
-            placeholder="********"
+            placeholder="****"
             required
           />
 
           <button
             type="submit"
-            className="w-full bg-blue-600 text-white font-semibold rounded-lg py-2 hover:bg-blue-700 transition-all"
+            className="w-full bg-purple-700 text-white font-semibold rounded-lg py-2 hover:bg-purple-800 transition-all"
           >
             Giriş Yap
           </button>
@@ -85,7 +107,7 @@ export default function LoginPage() {
           Hesabın yok mu?{" "}
           <Link
             href="/register"
-            className="text-blue-600 font-semibold hover:underline"
+            className="text-purple-700 font-semibold hover:underline"
           >
             Kayıt Ol
           </Link>

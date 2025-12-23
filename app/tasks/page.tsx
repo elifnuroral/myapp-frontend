@@ -13,6 +13,9 @@ import { parseDate } from "@/utils/date";
 import DashboardLayout from "@/components/layout/DashboardLayout";
 import Dropdown from "@/components/ui/Dropdown";
 
+/* =======================
+   Yaklaşan görev helper
+======================= */
 const isUpcoming = (task: Task, days: number) => {
   const taskDate = parseDate(task.dueDate, task.dueTime);
   if (!taskDate) return false;
@@ -27,95 +30,124 @@ const isUpcoming = (task: Task, days: number) => {
 export default function TasksPage() {
   const router = useRouter();
 
+  /* =======================
+     STATE
+  ======================= */
+  const [mounted, setMounted] = useState(false);
+  const [token, setToken] = useState<string | null>(null);
+  const [role, setRole] = useState<"admin" | "user" | null>(null);
+
   const [tasks, setTasks] = useState<Task[]>([]);
   const [allTasks, setAllTasks] = useState<Task[]>([]);
   const [editingTask, setEditingTask] = useState<Task | null>(null);
+
   const [showEditModal, setShowEditModal] = useState(false);
   const [showAddModal, setShowAddModal] = useState(false);
 
   const [categories, setCategories] = useState<string[]>([]);
   const [selectedCategory, setSelectedCategory] = useState("");
   const [selectedStatus, setSelectedStatus] = useState("");
+  const [userId, setUserId] = useState<number | null>(null);
 
-  const token =
-    typeof window !== "undefined" ? localStorage.getItem("token") : null;
-
-  // 📌 TOKEN YOKSA LOGIN SAYFASINA AT
+  /* =======================
+     MOUNT + AUTH
+  ======================= */
   useEffect(() => {
-    if (!token) {
-      router.push("/login");
-    }
-  }, [token, router]);
+    setMounted(true);
 
-  // 📌 Kategorileri backend’den çek
+    const t = localStorage.getItem("token");
+    const r = localStorage.getItem("role") as "admin" | "user" | null;
+
+    setToken(t);
+    setRole(r);
+
+    if (!t) router.push("/login");
+  }, [router]);
+
   useEffect(() => {
-    const fetchCategories = async () => {
-      try {
-        const res = await fetch("http://localhost:3001/api/tasks/categories", {
-          headers: {
-            Authorization: `Bearer ${token}`,
-          },
-        });
+    setMounted(true);
 
-        const data = await res.json();
-        console.log("Kategori response:", data);
+    const t = localStorage.getItem("token");
+    const r = localStorage.getItem("role") as "admin" | "user" | null;
+    const uid = localStorage.getItem("userId");
 
-        // Eğer array değilse hata vermesin
-        if (Array.isArray(data)) {
-          setCategories(data);
-        } else {
-          console.error("Kategori yanıtı array değil:", data);
-        }
-      } catch (err) {
-        console.error("Kategori listesi alınamadı:", err);
-      }
-    };
+    setToken(t);
+    setRole(r);
+    if (uid) setUserId(Number(uid));
 
-    if (token) fetchCategories();
-  }, [token]);
+    if (!t) router.push("/login");
+  }, [router]);
 
-  // 📌 Filtreye göre görevleri çek
+  /* =======================
+     KATEGORİLER (USER)
+  ======================= */
+  useEffect(() => {
+    if (!token || role !== "user") return;
+
+    api
+      .get("/api/tasks/categories", {
+        headers: { Authorization: `Bearer ${token}` },
+      })
+      .then((res) => {
+        if (Array.isArray(res.data)) setCategories(res.data);
+      })
+      .catch(() => {});
+  }, [token, role]);
+
+  /* =======================
+     TASK FETCH
+  ======================= */
   const fetchTasks = async () => {
     try {
       const params = new URLSearchParams();
 
-      if (selectedCategory) {
-        params.append("category", selectedCategory);
-      }
-
-      if (selectedStatus) {
-        params.append("status", selectedStatus);
-      }
+      if (selectedCategory) params.append("category", selectedCategory);
+      if (selectedStatus) params.append("status", selectedStatus);
 
       const res = await api.get(`/api/tasks?${params.toString()}`, {
         headers: { Authorization: `Bearer ${token}` },
       });
 
-      // 🔥 Search çalışması için HER İKİ STATEİ doldur
       setTasks(res.data);
-      setAllTasks(res.data); // <-- BUNU EKLEMEN YETERLİ
+      setAllTasks(res.data);
     } catch (err) {
       console.error("Görevler alınamadı:", err);
     }
   };
 
-  // 📌 Sayfa ilk açıldığında görevleri getir
   useEffect(() => {
-    if (token) fetchTasks();
+    if (token && role) fetchTasks();
+  }, [token, role, selectedCategory, selectedStatus]);
+
+  useEffect(() => {
+    if (!token) return;
+
+    api
+      .get("/api/tasks/categories", {
+        headers: { Authorization: `Bearer ${token}` },
+      })
+      .then((res) => {
+        if (Array.isArray(res.data)) setCategories(res.data);
+      })
+      .catch(() => {});
   }, [token]);
 
-  // 📌 Filtre değişince otomatik görevleri getir
-  useEffect(() => {
-    if (token) fetchTasks();
-  }, [selectedCategory, selectedStatus]);
+  /* =======================
+     UPCOMING (USER)
+  ======================= */
+  const upcomingTasks = tasks.filter(
+    (t) => t.status !== "COMPLETED" && isUpcoming(t, 3)
+  );
 
-  const upcomingTasks = tasks.filter((task) => isUpcoming(task, 3));
-
+  /* =======================
+     CRUD
+  ======================= */
   const handleDelete = async (id: number) => {
     await api.delete(`/api/tasks/${id}`, {
       headers: { Authorization: `Bearer ${token}` },
     });
-    setTasks(tasks.filter((t) => t.id !== id));
+
+    setTasks((prev) => prev.filter((t) => t.id !== id));
   };
 
   const openEditModal = (task: Task) => {
@@ -131,150 +163,149 @@ export default function TasksPage() {
       headers: { Authorization: `Bearer ${token}` },
     });
 
-    setTasks(tasks.map((t) => (t.id === editingTask.id ? res.data : t)));
+    setTasks((prev) =>
+      prev.map((t) => (t.id === editingTask.id ? res.data : t))
+    );
+
     setShowEditModal(false);
     setEditingTask(null);
   };
 
-  const handleTaskAdded = (newTask: Task) => {
-    setTasks([...tasks, newTask]);
+  const handleTaskAdded = (task: Task) => {
+    setTasks((prev) => [task, ...prev]);
+    setAllTasks((prev) => [task, ...prev]);
   };
 
   const handleSearch = (value: string) => {
     if (!value.trim()) {
-      setTasks(allTasks); // Arama boşsa tüm görevleri getir
+      setTasks(allTasks);
       return;
     }
 
-    const filtered = allTasks.filter((t: Task) =>
-      t.title.toLowerCase().includes(value.toLowerCase())
+    setTasks(
+      allTasks.filter((t) =>
+        t.title.toLowerCase().includes(value.toLowerCase())
+      )
     );
-
-    setTasks(filtered);
   };
 
+  /* =======================
+     HYDRATION GUARD
+  ======================= */
+  if (!mounted || !role) {
+    return (
+      <DashboardLayout>
+        <div className="min-h-screen flex items-center justify-center text-gray-500">
+          Yükleniyor...
+        </div>
+      </DashboardLayout>
+    );
+  }
+
+  /* =======================
+     RENDER
+  ======================= */
   return (
     <DashboardLayout
       onSearch={handleSearch}
-      onNewTask={() => setShowAddModal(true)} // ⭐ Modal burada açılıyor
+      onNewTask={() => setShowAddModal(true)}
     >
-      <div className="min-h-screen bg-gray-100  flex justify-start">
+      <div className="min-h-screen bg-gray-100 flex justify-start">
         <div className="w-full max-w-6xl grid grid-cols-1 md:grid-cols-3 gap-8">
-          {/* 🔵 Sol Panel: Yaklaşan Görevler */}
-          <aside className="md:col-span-1 bg-white shadow-lg rounded-xl p-5 h-fit sticky top-24">
-            <h2 className="text-xl font-bold text-gray-800 mb-4">
-              Yaklaşan Görevler
-            </h2>
+          {/* ASIDE – HER ZAMAN VAR (HYDRATION SAFE) */}
+          <aside className="md:col-span-1">
+            {(role === "user" || role === "admin") && (
+              <div className="bg-white shadow-lg rounded-xl p-5 h-fit sticky top-24">
+                <h2 className="text-xl text-gray-700 font-bold mb-4">
+                  Yaklaşan Görevler
+                </h2>
 
-            {upcomingTasks.length === 0 ? (
-              <p className="text-gray-500 text-sm">
-                Yaklaşan görev bulunmuyor.
-              </p>
-            ) : (
-              <ul
-                className="
-  space-y-3 
-  max-h-36
-  overflow-y-auto 
-  pr-2 
-    scrollbar 
-    scrollbar-thin 
-    scrollbar-track-transparent 
-    scrollbar-thumb-purple-300 
-    hover:scrollbar-thumb-purple-400 
-    scrollbar-thumb-rounded-xl"
-              >
-                {upcomingTasks.map((task) => (
-                  <li
-                    key={task.id}
-                    className="
-                    p-3 rounded-lg bg-blue-50 border border-blue-200
-                    cursor-pointer transition-all duration-200
-                    hover:scale-[1.03] hover:shadow-md hover:bg-blue-100
-                  "
-                  >
-                    <p className="font-semibold text-purple-700">
-                      {task.title}
-                    </p>
-
-                    {task.dueDate && (
-                      <p className="text-xs text-gray-600 mt-1">
-                        {task.dueDate} {task.dueTime ?? ""}
-                      </p>
-                    )}
-                  </li>
-                ))}
-              </ul>
+                {upcomingTasks.length === 0 ? (
+                  <p className="text-gray-500 text-sm">Yaklaşan görev yok.</p>
+                ) : (
+                  <ul className="space-y-3 max-h-36 overflow-y-auto pr-2">
+                    {upcomingTasks.map((task) => (
+                      <li
+                        key={task.id}
+                        className="p-3 bg-blue-50 rounded-lg border border-blue-200"
+                      >
+                        <p className="font-semibold text-purple-700">
+                          {task.title}
+                        </p>
+                        {task.dueDate && (
+                          <p className="text-xs text-gray-600 mt-1">
+                            {task.dueDate} {task.dueTime ?? ""}
+                          </p>
+                        )}
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
             )}
           </aside>
 
-          {/* 🔴 Sağ Panel */}
-          <section className="md:col-span-2 max-w5/3 ">
-            <div className="flex items-center mb-6">
-              <h1 className="text-3xl font-bold text-gray-800">Görevlerim</h1>
-            </div>
+          {/* TASK LIST */}
+          <section className="md:col-span-2">
+            <h1 className="text-3xl text-black font-bold mb-6">
+              {role === "admin" ? "Admin Panel – Tüm Görevler" : "Görevlerim"}
+            </h1>
 
-            {/* 🔽 MODERN FİLTRE BAR */}
-            <div className="flex items-center gap-6 mb-6">
-              {/* Kategori */}
-              <Dropdown
-                label="Kategori"
-                value={selectedCategory}
-                options={categories}
-                onChange={(v) => setSelectedCategory(v)}
-              />
+            {(role === "user" || role === "admin") && (
+              <div className="flex gap-6 mb-6">
+                <Dropdown
+                  label="Kategori"
+                  value={selectedCategory}
+                  options={categories}
+                  onChange={setSelectedCategory}
+                />
+                <Dropdown
+                  label="Durum"
+                  value={selectedStatus}
+                  options={["PENDING", "IN_PROGRESS", "COMPLETED"]}
+                  onChange={setSelectedStatus}
+                />
+                <button
+                  onClick={() => {
+                    setSelectedCategory("");
+                    setSelectedStatus("");
+                  }}
+                  className="text-gray-600 hover:text-purple-700 hover:underline"
+                >
+                  Temizle
+                </button>
+              </div>
+            )}
 
-              {/* Durum */}
-              <Dropdown
-                label="Durum"
-                value={selectedStatus}
-                options={["PENDING", "IN_PROGRESS", "COMPLETED"]}
-                onChange={(v) => setSelectedStatus(v)}
-              />
-
-              {/* Temizle */}
-              <button
-                onClick={() => {
-                  setSelectedCategory("");
-                  setSelectedStatus("");
-                }}
-                className="text-gray-600 hover:text-purple-700 hover:underline transition"
-              >
-                Temizle
-              </button>
-            </div>
-
-            {/* Görev Listesi */}
-            <ul className="space-y-4 w-4/6">
+            <ul className="space-y-4">
               {tasks.map((task) => (
                 <TaskCard
                   key={task.id}
                   task={task}
                   onEdit={() => openEditModal(task)}
                   onDelete={() => handleDelete(task.id)}
+                  showUser={role === "admin"}
                 />
               ))}
             </ul>
           </section>
         </div>
 
-        {/* Modals */}
+        {/* MODALS */}
         {showEditModal && editingTask && (
           <EditTaskModal
             task={editingTask}
             onClose={() => setShowEditModal(false)}
             onSave={handleEditSubmit}
-            onChange={(key, value) =>
-              setEditingTask({ ...editingTask, [key]: value })
-            }
+            onChange={(k, v) => setEditingTask({ ...editingTask, [k]: v })}
           />
         )}
 
-        {showAddModal && (
+        {showAddModal && token && (
           <AddTaskModal
             onClose={() => setShowAddModal(false)}
             onAdd={handleTaskAdded}
-            token={token!}
+            token={token}
           />
         )}
       </div>

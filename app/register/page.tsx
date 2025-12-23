@@ -41,7 +41,7 @@ export default function RegisterPage() {
   return (
     <main className="flex items-center justify-center min-h-screen bg-gray-100">
       <div className="bg-white shadow-md rounded-2xl p-8 w-96">
-        <h1 className="text-2xl font-bold text-center mb-6 text-gray-800">
+        <h1 className="text-2xl font-bold text-center mb-6 text-purple-700">
           Kayıt Ol
         </h1>
 
@@ -72,14 +72,14 @@ export default function RegisterPage() {
             name="password"
             value={form.password}
             onChange={handleChange}
-            placeholder="********"
+            placeholder="****"
             required
           />
 
           {/* Buton */}
           <button
             type="submit"
-            className="w-full bg-green-600 text-white rounded-lg py-2 hover:bg-green-700 transition"
+            className="w-full bg-purple-700 text-white rounded-lg py-2 hover:bg-purple-800 transition"
           >
             Kayıt Ol
           </button>
@@ -95,7 +95,7 @@ export default function RegisterPage() {
           Zaten hesabın var mı?{" "}
           <Link
             href="/login"
-            className="text-green-600 font-semibold hover:underline"
+            className="text-purple-700 font-semibold hover:underline"
           >
             Giriş Yap
           </Link>

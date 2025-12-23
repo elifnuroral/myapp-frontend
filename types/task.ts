@@ -1,11 +1,20 @@
 export type TaskStatus = "PENDING" | "IN_PROGRESS" | "COMPLETED";
 
+export interface TaskUser {
+  id: number;
+  email: string;
+}
 export interface Task {
   id: number;
   title: string;
-  description: string;
+  description?: string;
+  status: string;
   category?: string;
-  status?: TaskStatus;
   dueDate?: string;
   dueTime?: string;
+  user?: {
+    id: number;
+    email?: string;
+    name?: string;
+  };
 }
